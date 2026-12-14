@@ -1,12 +1,15 @@
 ﻿# BookEase — Appointment Booking & Management System
 
-A lightweight appointment booking demo built with React + Vite.
+A personal project by **Junel Jubay** built with React + Vite.
+
+BookEase is a working appointment booking app where users can browse services, choose an available time slot, and submit bookings. It also includes an admin view to manage booking statuses.
 
 ## Features
-- Customer view: browse services, pick a date/time slot, and submit bookings
-- Admin view: review bookings and update status (approve/complete/cancel)
-- Slot conflict prevention for the same date/time
-- Booking data persisted in browser localStorage
+- Service selection and appointment booking form
+- Date picker with available time slots
+- Prevents double-booking for the same date/time
+- Admin view to approve, complete, cancel, or delete bookings
+- Booking data saved in browser `localStorage` (persists after refresh)
 - Responsive UI
 
 ## Run locally
@@ -21,8 +24,4 @@ npm run build
 ```
 
 ## Notes
-This is a front-end demo project designed for portfolio use. It can be extended with:
-- Node.js/Express or Laravel API
-- MySQL database
-- Authentication (admin/customer roles)
-- Email/SMS notifications
+This version runs fully on the frontend and stores data locally in the browser. It can be extended with a real backend (Node.js/Express or Laravel) and a MySQL database for multi-user production use.

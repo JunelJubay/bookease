@@ -11,15 +11,27 @@ const TIME_SLOTS = ['09:00 AM', '10:00 AM', '11:00 AM', '01:00 PM', '02:00 PM', 
 
 const STORAGE_KEY = 'bookease-bookings-v1'
 
+const getLocalDateString = (date = new Date()) => {
+  const yyyy = date.getFullYear()
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd}`
+}
+
+const timeToMinutes = (timeLabel) => {
+  const [time, meridiem] = timeLabel.split(' ')
+  let [hours, minutes] = time.split(':').map(Number)
+  if (meridiem === 'PM' && hours !== 12) hours += 12
+  if (meridiem === 'AM' && hours === 12) hours = 0
+  return hours * 60 + minutes
+}
+
 const seedBookings = () => {
   const today = new Date()
-  const yyyy = today.getFullYear()
-  const mm = String(today.getMonth() + 1).padStart(2, '0')
-  const dd = String(today.getDate()).padStart(2, '0')
-  const d1 = `${yyyy}-${mm}-${dd}`
   const tomorrow = new Date(today)
   tomorrow.setDate(today.getDate() + 1)
-  const d2 = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+  const d1 = getLocalDateString(today)
+  const d2 = getLocalDateString(tomorrow)
   return [
     { id: 1, name: 'Maria Santos', email: 'maria@example.com', serviceId: 'consult', date: d1, time: '09:00 AM', status: 'approved', notes: 'First visit' },
     { id: 2, name: 'John Cruz', email: 'john@example.com', serviceId: 'dental', date: d1, time: '01:00 PM', status: 'pending', notes: '' },
@@ -61,7 +73,7 @@ export default function App() {
   const stats = useMemo(() => {
     const total = bookings.length
     const pending = bookings.filter((b) => b.status === 'pending').length
-    const todayStr = new Date().toISOString().slice(0, 10)
+    const todayStr = getLocalDateString()
     const today = bookings.filter((b) => b.date === todayStr).length
     const completed = bookings.filter((b) => b.status === 'completed').length
     return { total, pending, today, completed }
@@ -77,7 +89,11 @@ export default function App() {
   }, [bookings, form.date])
 
   const filteredBookings = useMemo(() => {
-    const sorted = [...bookings].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    const sorted = [...bookings].sort((a, b) => {
+      const dateCompare = a.date.localeCompare(b.date)
+      if (dateCompare !== 0) return dateCompare
+      return timeToMinutes(a.time) - timeToMinutes(b.time)
+    })
     if (filter === 'all') return sorted
     return sorted.filter((b) => b.status === filter)
   }, [bookings, filter])
@@ -119,8 +135,12 @@ export default function App() {
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)))
   }
 
+  const deleteBooking = (id) => {
+    setBookings((prev) => prev.filter((b) => b.id !== id))
+  }
+
   const serviceName = (id) => SERVICES.find((s) => s.id === id)?.name || 'Service'
-  const todayMin = new Date().toISOString().slice(0, 10)
+  const todayMin = getLocalDateString()
 
   return (
     <div className="app">
@@ -133,7 +153,7 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-actions">
-          <span className="pill">Demo Project</span>
+          <span className="pill">Personal Project</span>
           <div className="role-switch" aria-label="Role switch">
             <button className={role === 'customer' ? 'active' : ''} onClick={() => setRole('customer')}>Customer</button>
             <button className={role === 'admin' ? 'active' : ''} onClick={() => setRole('admin')}>Admin</button>
@@ -143,11 +163,12 @@ export default function App() {
 
       <section className="hero">
         <div className="hero-card">
-          <span className="kicker">Smart scheduling</span>
+          <span className="kicker">Personal project</span>
           <h2>Book appointments with <span>ease</span>.</h2>
           <p>
-            BookEase helps customers schedule services in minutes while giving admins a clear view of bookings,
-            statuses, and daily schedules. A simple full-stack-ready concept built for real-world workflows.
+            BookEase is a personal project I built to make appointment scheduling simple. Customers can pick a service,
+            choose an available time slot, and book in minutes, while the admin view makes it easy to manage and update
+            booking statuses.
           </p>
           <div className="hero-stats">
             <div className="stat"><div className="value">{stats.total}</div><div className="label">Total Bookings</div></div>
@@ -161,15 +182,15 @@ export default function App() {
             <ul>
               <li><span className="dot" />Choose a service and preferred date.</li>
               <li><span className="dot" />Pick an available time slot and submit.</li>
-              <li><span className="dot" />Admin reviews and updates booking status.</li>
+              <li><span className="dot" />Track bookings and update statuses in admin view.</li>
             </ul>
           </div>
           <div className="mini-card">
-            <h3>Built for portfolios</h3>
+            <h3>Key features</h3>
             <ul>
-              <li><span className="dot" />Shows CRUD, scheduling logic, and role views.</li>
-              <li><span className="dot" />Clean UI with responsive layout.</li>
-              <li><span className="dot" />Easy to extend with API + MySQL.</li>
+              <li><span className="dot" />Real booking flow with slot conflict prevention.</li>
+              <li><span className="dot" />Admin status management (pending, approved, completed).</li>
+              <li><span className="dot" />Saved bookings using localStorage for persistence.</li>
             </ul>
           </div>
         </div>
@@ -319,6 +340,7 @@ export default function App() {
                           {b.status !== 'cancelled' && (
                             <button className="action-btn cancel" onClick={() => updateStatus(b.id, 'cancelled')}>Cancel</button>
                           )}
+                          <button className="action-btn" onClick={() => deleteBooking(b.id)}>Delete</button>
                         </div>
                       </td>
                     )}
@@ -330,7 +352,7 @@ export default function App() {
         </div>
       </section>
 
-      <p className="footer-note">BookEase demo — built with React + Vite. Data is stored locally in your browser.</p>
+      <p className="footer-note">BookEase — a personal project by Junel Jubay. Bookings are saved locally in your browser.</p>
     </div>
   )
 }
